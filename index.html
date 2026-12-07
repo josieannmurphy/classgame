@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade 5/6 Multiplication Bingo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka for friendly classroom headings & Inter for crisp readability -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for classroom icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for Bingo celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Custom Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            70% { transform: scale(1.03); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); }
+            50% { box-shadow: 0 0 0 12px rgba(79, 70, 229, 0); }
+        }
+        .pulse-glow {
+            animation: pulseGlow 2s infinite;
+        }
+
+        /* Digital Bingo Dauber Stamp */
+        .dauber-mark {
+            background: radial-gradient(circle, rgba(239,68,68,0.88) 0%, rgba(220,38,38,0.95) 75%, rgba(185,28,28,0.98) 100%);
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.4), 0 3px 6px rgba(0,0,0,0.2);
+        }
+
+        /* Print Media Styles for Clean 2-Cards-Per-Page Printing */
+        @media print {
+            @page {
+                size: letter portrait;
+                margin: 0.4in;
+            }
+            body {
+                background-color: white !important;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #print-area {
+                display: block !important;
+                width: 100% !important;
+            }
+            .print-grid {
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 0.35in !important;
+                width: 100% !important;
+            }
+            .bingo-card-print {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                border: 3px solid #1e293b !important;
+                border-radius: 12px !important;
+                padding: 12px !important;
+                background: white !important;
+                box-shadow: none !important;
+            }
+            .bingo-cell-print {
+                border: 2px solid #334155 !important;
+                color: #0f172a !important;
+                background: white !important;
+                height: 54px !important;
+                font-size: 1.25rem !important;
+            }
+            .bingo-header-print {
+                background-color: #1e293b !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .free-space-print {
+                background-color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-indigo-700 text-white shadow-lg no-print sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-400 text-indigo-950 w-11 h-11 rounded-2xl flex items-center justify-center font-display font-bold text-2xl shadow-md transform -rotate-3">
+                    ×
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-wide leading-tight">Multiplication Bingo</h1>
+                    <p class="text-xs text-indigo-200 font-medium">Grades 5 & 6 Classroom Edition</p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher Tabs -->
+            <nav class="flex bg-indigo-900/60 p-1.5 rounded-2xl border border-indigo-500/30">
+                <button onclick="switchTab('caller')" id="tab-caller" class="tab-btn px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all flex items-center gap-2 bg-white text-indigo-900 shadow">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                    <span>Teacher Caller</span>
+                </button>
+                <button onclick="switchTab('generator')" id="tab-generator" class="tab-btn px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all flex items-center gap-2 text-indigo-100 hover:text-white">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Print Cards</span>
+                </button>
+                <button onclick="switchTab('student')" id="tab-student" class="tab-btn px-4 py-2 rounded-xl font-semibold text-sm sm:text-base transition-all flex items-center gap-2 text-indigo-100 hover:text-white">
+                    <i class="fa-solid fa-tablet-screen-button"></i>
+                    <span>Student Play</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Custom Notification Banner (Replaces alert/confirm) -->
+    <div id="toast-banner" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 no-print">
+        <div class="bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-amber-400 text-xl"></i>
+            <span id="toast-message" class="font-medium text-sm sm:text-base">Notification message</span>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-pop-in">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-4">
+                <i class="fa-solid fa-rotate-left"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2" id="confirm-title">Start a New Game?</h3>
+            <p class="text-slate-600 mb-6" id="confirm-desc">This will clear all called questions and reset the master board for a fresh round.</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-5 py-2.5 rounded-xl font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                <button id="confirm-action-btn" class="px-5 py-2.5 rounded-xl font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition">Yes, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- =====================================================================
+             TAB 1: TEACHER CALLER MODE (PROJECTOR VIEW)
+        ====================================================================== -->
+        <section id="view-caller" class="space-y-6 no-print">
+            
+            <!-- Top Control Bar: Difficulty Filter & Game Actions -->
+            <div class="bg-white p-4 rounded-3xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-bold text-slate-500 uppercase tracking-wider mr-1">
+                        <i class="fa-solid fa-sliders mr-1"></i> Mode:
+                    </span>
+                    <button onclick="setDifficulty('mixed')" id="diff-mixed" class="diff-btn px-4 py-2 rounded-xl text-sm font-bold transition bg-indigo-600 text-white shadow-sm">
+                        Mixed (Gr 5/6)
+                    </button>
+                    <button onclick="setDifficulty('1x2')" id="diff-1x2" class="diff-btn px-4 py-2 rounded-xl text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                        1-Digit × 2-Digit
+                    </button>
+                    <button onclick="setDifficulty('2x2')" id="diff-2x2" class="diff-btn px-4 py-2 rounded-xl text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                        2-Digit × 2-Digit
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-100 px-4 py-2 rounded-xl text-sm font-bold text-slate-700">
+                        Called: <span id="called-count" class="text-indigo-600 text-base">0</span> / <span id="total-pool-count">35</span>
+                    </div>
+                    <button onclick="requestResetGame()" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>Reset Game</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Projector Grid: Left = Active Problem Stage, Right = Master Verification Board -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- LEFT STAGE: Current Multiplication Problem (7 Columns on Large Screens) -->
+                <div class="lg:col-span-7 bg-white rounded-3xl shadow-md border border-slate-200/80 p-6 sm:p-10 flex flex-col items-center justify-between min-h-[440px] relative overflow-hidden">
+                    
+                    <!-- Decorative Top Badge -->
+                    <div class="w-full flex items-center justify-between mb-4">
+                        <span id="current-type-badge" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-100 text-indigo-700">
+                            Ready to Start
+                        </span>
+                        <span id="call-number-badge" class="text-sm font-bold text-slate-400">
+                            Call #0
+                        </span>
+                    </div>
+
+                    <!-- Giant Math Display Area -->
+                    <div id="problem-stage" class="my-auto text-center w-full py-6">
+                        <div id="welcome-prompt" class="space-y-4">
+                            <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-3xl flex items-center justify-center text-4xl mx-auto shadow-inner">
+                                <i class="fa-solid fa-play"></i>
+                            </div>
+                            <h2 class="text-3xl sm:text-4xl font-bold text-slate-800">Ready for Multiplication Bingo!</h2>
+                            <p class="text-slate-500 max-w-md mx-auto text-base sm:text-lg">
+                                Hand out the Bingo cards, select your difficulty level above, and click <strong>Call Next Question</strong> to begin.
+                            </p>
+                        </div>
+
+                        <div id="active-problem-display" class="hidden space-y-6">
+                            <!-- Problem Expression -->
+                            <div id="expression-text" class="font-display font-bold text-6xl sm:text-7xl md:text-8xl text-slate-900 tracking-tight select-none">
+                                14 × 23
+                            </div>
+
+                            <!-- Answer Reveal Box -->
+                            <div class="h-24 flex items-center justify-center">
+                                <div id="answer-hidden-placeholder" class="px-6 py-3 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 text-slate-500 font-semibold text-lg flex items-center gap-2">
+                                    <i class="fa-solid fa-brain text-indigo-500"></i>
+                                    <span>Students solving...</span>
+                                </div>
+                                <div id="answer-revealed-box" class="hidden animate-pop-in bg-emerald-500 text-white px-8 py-3 rounded-2xl shadow-lg flex items-center gap-3">
+                                    <span class="text-xl font-bold opacity-90">=</span>
+                                    <span id="answer-text" class="font-display font-bold text-4xl sm:text-5xl">322</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Big Classroom Control Buttons -->
+                    <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t border-slate-100">
+                        <button onclick="toggleRevealAnswer()" id="btn-reveal" disabled class="w-full py-4 px-6 rounded-2xl font-bold text-lg transition flex items-center justify-center gap-3 bg-slate-100 text-slate-400 cursor-not-allowed">
+                            <i class="fa-solid fa-eye"></i>
+                            <span id="btn-reveal-text">Reveal Answer</span>
+                        </button>
+
+                        <button onclick="callNextQuestion()" id="btn-next" class="w-full py-4 px-6 rounded-2xl font-bold text-lg bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-3 pulse-glow">
+                            <span>Call Next Question</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- RIGHT STAGE: Called History & Master Verification Board (5 Columns) -->
+                <div class="lg:col-span-5 bg-white rounded-3xl shadow-md border border-slate-200/80 p-6 flex flex-col h-full">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-indigo-600"></i>
+                                <span>Called History</span>
+                            </h3>
+                            <p class="text-xs text-slate-500">Verify student Bingo claims here</p>
+                        </div>
+                        <button onclick="toggleHistoryAnswers()" id="btn-toggle-history-ans" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            <i class="fa-solid fa-eye-slash mr-1"></i> Hide Products
+                        </button>
+                    </div>
+
+                    <!-- Scrollable List of Called Questions -->
+                    <div id="called-history-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1 flex-grow">
+                        <div class="text-center py-12 text-slate-400">
+                            <i class="fa-regular fa-clock text-3xl mb-2 block"></i>
+                            <p class="text-sm font-medium">No questions called yet.</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Master Number Reference Toggle -->
+                    <div class="mt-4 pt-3 border-t border-slate-100">
+                        <details class="group">
+                            <summary class="text-xs font-bold text-indigo-600 cursor-pointer hover:text-indigo-800 flex items-center justify-between select-none">
+                                <span>View All 35 Possible Products (Master Key)</span>
+                                <i class="fa-solid fa-chevron-down group-open:rotate-180 transition-transform"></i>
+                            </summary>
+                            <div id="master-key-grid" class="mt-3 grid grid-cols-5 gap-1.5 text-center text-xs font-bold">
+                                <!-- Populated via JS -->
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             TAB 2: PRINTABLE STUDENT CARD GENERATOR
+        ====================================================================== -->
+        <section id="view-generator" class="hidden space-y-6">
+            
+            <!-- Generator Controls (Hidden when printing) -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 no-print">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800 mb-1">Classroom Bingo Card Generator</h2>
+                        <p class="text-slate-600 text-sm">
+                            Generates unique 5×5 cards using products from our 35-problem pool. Formatted to print cleanly <strong>2 cards per page</strong>.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center bg-slate-100 rounded-2xl p-1.5 border border-slate-200">
+                            <label for="card-count-input" class="text-xs font-bold text-slate-600 uppercase px-3">Cards:</label>
+                            <input type="number" id="card-count-input" min="1" max="40" value="6" class="w-20 px-3 py-1.5 rounded-xl bg-white font-bold text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <button onclick="generatePrintableCards()" class="px-5 py-3 rounded-2xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-shuffle"></i>
+                            <span>Generate Cards</span>
+                        </button>
+
+                        <button onclick="window.print()" class="px-5 py-3 rounded-2xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-print"></i>
+                            <span>Print Cards</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Helpful Teacher Tip -->
+                <div class="mt-4 bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 flex items-start gap-3 text-sm text-amber-900">
+                    <i class="fa-solid fa-lightbulb text-amber-500 mt-0.5 text-base"></i>
+                    <div>
+                        <strong>Tip for Mixed vs. Filtered Games:</strong> Every generated card pulls 24 numbers from the full 35-problem set so they work great for <em>Mixed (Grade 5/6)</em> games! If you play <em>1-Digit × 2-Digit Only</em> or <em>2-Digit × 2-Digit Only</em>, you can also generate focused cards below:
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <button onclick="generatePrintableCards('mixed')" class="px-3 py-1 rounded-lg bg-amber-200/70 hover:bg-amber-300/70 font-bold text-xs text-amber-950 transition">All 35 Numbers (Mixed)</button>
+                            <button onclick="generatePrintableCards('1x2')" class="px-3 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-xs text-amber-900 transition">1×2 Digit Pool Only</button>
+                            <button onclick="generatePrintableCards('2x2')" class="px-3 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 font-bold text-xs text-amber-900 transition">2×2 Digit Pool Only</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Printable Cards Container -->
+            <div id="print-area">
+                <div id="cards-container" class="print-grid grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Generated Cards Injected Here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             TAB 3: DIGITAL STUDENT PLAY MODE (CHROMEBOOK / TABLET)
+        ====================================================================== -->
+        <section id="view-student" class="hidden max-w-xl mx-auto space-y-5 no-print">
+            
+            <!-- Student Controls -->
+            <div class="bg-white p-4 rounded-3xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">My Digital Bingo Card</h2>
+                    <p class="text-xs text-slate-500">Tap a square when you solve the teacher's problem!</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearStudentMarks()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                        Clear Marks
+                    </button>
+                    <button onclick="initDigitalStudentCard()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-100 hover:bg-indigo-200 text-indigo-700 transition">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i> New Card
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive 5x5 Digital Card -->
+            <div class="bg-white p-4 sm:p-6 rounded-3xl shadow-lg border-2 border-indigo-100">
+                <!-- B I N G O Header -->
+                <div class="grid grid-cols-5 gap-2 mb-2">
+                    <div class="bg-indigo-600 text-white font-display font-bold text-2xl sm:text-3xl py-2.5 rounded-2xl text-center shadow-sm">B</div>
+                    <div class="bg-indigo-600 text-white font-display font-bold text-2xl sm:text-3xl py-2.5 rounded-2xl text-center shadow-sm">I</div>
+                    <div class="bg-indigo-600 text-white font-display font-bold text-2xl sm:text-3xl py-2.5 rounded-2xl text-center shadow-sm">N</div>
+                    <div class="bg-indigo-600 text-white font-display font-bold text-2xl sm:text-3xl py-2.5 rounded-2xl text-center shadow-sm">G</div>
+                    <div class="bg-indigo-600 text-white font-display font-bold text-2xl sm:text-3xl py-2.5 rounded-2xl text-center shadow-sm">O</div>
+                </div>
+
+                <!-- 5x5 Grid -->
+                <div id="digital-card-grid" class="grid grid-cols-5 gap-2">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Student Scratchpad Helper -->
+            <div class="bg-white p-4 rounded-3xl shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <i class="fa-solid fa-pencil mr-1 text-indigo-500"></i> Quick Scratchpad Notes
+                    </span>
+                    <button onclick="document.getElementById('student-scratchpad').value=''" class="text-xs text-slate-400 hover:text-slate-600 font-semibold">Clear</button>
+                </div>
+                <textarea id="student-scratchpad" rows="2" placeholder="Break apart numbers here (e.g., 14 × 23 = (10 × 23) + (4 × 23) = 230 + 92 = 322)..." class="w-full rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- BINGO CELEBRATION OVERLAY MODAL (For Student Mode) -->
+    <div id="bingo-win-modal" class="fixed inset-0 bg-indigo-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 text-center shadow-2xl animate-pop-in border-4 border-amber-400">
+            <div class="w-20 h-20 bg-amber-400 text-indigo-950 rounded-full flex items-center justify-center text-4xl mx-auto mb-4 shadow-lg">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <h2 class="font-display text-5xl font-bold text-indigo-700 mb-2">BINGO!</h2>
+            <p class="text-slate-600 text-lg mb-6">
+                Awesome multiplication skills! Raise your hand so your teacher can check your winning numbers.
+            </p>
+            <button onclick="closeBingoWinModal()" class="w-full py-3.5 px-6 rounded-2xl font-bold text-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg transition">
+                Keep Playing
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * CURATED GRADE 5 & 6 MULTIPLICATION PROBLEM POOL
+         * Pedagogical Design:
+         * - Exactly 35 problems total (18 1-digit x 2-digit, 17 2-digit x 2-digit).
+         * - EVERY SINGLE PRODUCT IS 100% UNIQUE (Verified: zero duplicate answers).
+         * - Includes friendly mental-math benchmarks (e.g., 6 × 15 = 90, 8 × 25 = 200)
+         *   and standard algorithm / area-model problems (e.g., 14 × 23 = 322, 24 × 19 = 456).
+         */
+        const PROBLEM_POOL = [
+            // --- 1-Digit × 2-Digit Problems (18 Problems) ---
+            { id: 1,  a: 6,  b: 15, product: 90,  type: '1x2' },
+            { id: 2,  a: 4,  b: 24, product: 96,  type: '1x2' },
+            { id: 3,  a: 7,  b: 14, product: 98,  type: '1x2' },
+            { id: 4,  a: 8,  b: 13, product: 104, type: '1x2' },
+            { id: 5,  a: 6,  b: 18, product: 108, type: '1x2' },
+            { id: 6,  a: 9,  b: 13, product: 117, type: '1x2' },
+            { id: 7,  a: 5,  b: 25, product: 125, type: '1x2' },
+            { id: 8,  a: 7,  b: 19, product: 133, type: '1x2' },
+            { id: 9,  a: 6,  b: 23, product: 138, type: '1x2' },
+            { id: 10, a: 8,  b: 18, product: 144, type: '1x2' },
+            { id: 11, a: 9,  b: 17, product: 153, type: '1x2' },
+            { id: 12, a: 7,  b: 23, product: 161, type: '1x2' },
+            { id: 13, a: 6,  b: 29, product: 174, type: '1x2' },
+            { id: 14, a: 8,  b: 24, product: 192, type: '1x2' },
+            { id: 15, a: 8,  b: 25, product: 200, type: '1x2' },
+            { id: 16, a: 9,  b: 24, product: 216, type: '1x2' },
+            { id: 17, a: 7,  b: 34, product: 238, type: '1x2' },
+            { id: 18, a: 9,  b: 28, product: 252, type: '1x2' },
+
+            // --- 2-Digit × 2-Digit Problems (17 Problems) ---
+            { id: 19, a: 11, b: 12, product: 132, type: '2x2' },
+            { id: 20, a: 12, b: 14, product: 168, type: '2x2' },
+            { id: 21, a: 13, b: 14, product: 182, type: '2x2' },
+            { id: 22, a: 12, b: 17, product: 204, type: '2x2' },
+            { id: 23, a: 15, b: 15, product: 225, type: '2x2' },
+            { id: 24, a: 15, b: 16, product: 240, type: '2x2' },
+            { id: 25, a: 14, b: 19, product: 266, type: '2x2' },
+            { id: 26, a: 21, b: 13, product: 273, type: '2x2' },
+            { id: 27, a: 16, b: 18, product: 288, type: '2x2' },
+            { id: 28, a: 15, b: 21, product: 315, type: '2x2' },
+            { id: 29, a: 14, b: 23, product: 322, type: '2x2' },
+            { id: 30, a: 18, b: 19, product: 342, type: '2x2' },
+            { id: 31, a: 15, b: 24, product: 360, type: '2x2' },
+            { id: 32, a: 17, b: 22, product: 374, type: '2x2' },
+            { id: 33, a: 19, b: 21, product: 399, type: '2x2' },
+            { id: 34, a: 18, b: 24, product: 432, type: '2x2' },
+            { id: 35, a: 24, b: 19, product: 456, type: '2x2' }
+        ];
+
+        // Application State
+        let currentDifficulty = 'mixed'; // 'mixed', '1x2', '2x2'
+        let calledProblems = []; // Array of problem objects in order called
+        let currentProblem = null;
+        let isAnswerRevealed = false;
+        let showHistoryAnswers = true;
+
+        // Student Digital Card State
+        let studentCardCells = []; // 25 objects: { value, isFree, marked }
+        let hasCelebratedBingo = false;
+
+        // =====================================================================
+        // INITIALIZATION
+        // =====================================================================
+        window.onload = function () {
+            renderMasterKey();
+            updateCountsUI();
+            generatePrintableCards('mixed');
+            initDigitalStudentCard();
+        };
+
+        // =====================================================================
+        // TAB NAVIGATION
+        // =====================================================================
+        function switchTab(tabName) {
+            // Hide all sections
+            document.getElementById('view-caller').classList.add('hidden');
+            document.getElementById('view-generator').classList.add('hidden');
+            document.getElementById('view-student').classList.add('hidden');
+
+            // Reset tab styles
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-indigo-900', 'shadow');
+                btn.classList.add('text-indigo-100', 'hover:text-white');
+            });
+
+            // Activate target view & tab
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('text-indigo-100', 'hover:text-white');
+            activeBtn.classList.add('bg-white', 'text-indigo-900', 'shadow');
+        }
+
+        // =====================================================================
+        // TEACHER CALLER LOGIC
+        // =====================================================================
+        function getFilteredPool() {
+            if (currentDifficulty === 'mixed') return PROBLEM_POOL;
+            return PROBLEM_POOL.filter(p => p.type === currentDifficulty);
+        }
+
+        function setDifficulty(diff) {
+            if (calledProblems.length > 0 && diff !== currentDifficulty) {
+                showConfirmModal(
+                    'Change Difficulty Mode?',
+                    'Switching difficulty modes mid-game will reset the current called list. Continue?',
+                    () => {
+                        applyDifficulty(diff);
+                        resetGameData();
+                    }
+                );
+            } else {
+                applyDifficulty(diff);
+            }
+        }
+
+        function applyDifficulty(diff) {
+            currentDifficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-slate-100', 'text-slate-700');
+            });
+            const activeDiffBtn = document.getElementById(`diff-${diff}`);
+            activeDiffBtn.classList.remove('bg-slate-100', 'text-slate-700');
+            activeDiffBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+
+            updateCountsUI();
+            renderMasterKey();
+            showToast(`Mode set to: ${diff === 'mixed' ? 'Mixed (Gr 5/6)' : diff === '1x2' ? '1-Digit × 2-Digit' : '2-Digit × 2-Digit'}`);
+        }
+
+        function callNextQuestion() {
+            const pool = getFilteredPool();
+            const calledIds = new Set(calledProblems.map(p => p.id));
+            const remaining = pool.filter(p => !calledIds.has(p.id));
+
+            if (remaining.length === 0) {
+                showToast('All questions in this mode have been called!', 'fa-circle-check');
+                return;
+            }
+
+            // Pick a random uncalled problem
+            const randomIndex = Math.floor(Math.random() * remaining.length);
+            currentProblem = remaining[randomIndex];
+            calledProblems.unshift(currentProblem); // Add to top of history
+            isAnswerRevealed = false;
+
+            // Update Stage UI
+            document.getElementById('welcome-prompt').classList.add('hidden');
+            const activeDisplay = document.getElementById('active-problem-display');
+            activeDisplay.classList.remove('hidden');
+
+            // Re-trigger pop animation on expression
+            const exprEl = document.getElementById('expression-text');
+            exprEl.classList.remove('animate-pop-in');
+            void exprEl.offsetWidth; // trigger reflow
+            exprEl.classList.add('animate-pop-in');
+            exprEl.textContent = `${currentProblem.a} × ${currentProblem.b}`;
+
+            // Hide Answer initially
+            document.getElementById('answer-hidden-placeholder').classList.remove('hidden');
+            document.getElementById('answer-revealed-box').classList.add('hidden');
+            document.getElementById('answer-text').textContent = currentProblem.product;
+
+            // Update Badges
+            const typeBadge = document.getElementById('current-type-badge');
+            if (currentProblem.type === '1x2') {
+                typeBadge.textContent = '1-Digit × 2-Digit';
+                typeBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-sky-100 text-sky-700';
+            } else {
+                typeBadge.textContent = '2-Digit × 2-Digit';
+                typeBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-purple-100 text-purple-700';
+            }
+            document.getElementById('call-number-badge').textContent = `Call #${calledProblems.length}`;
+
+            // Enable Reveal Button
+            const revealBtn = document.getElementById('btn-reveal');
+            revealBtn.disabled = false;
+            revealBtn.className = 'w-full py-4 px-6 rounded-2xl font-bold text-lg transition flex items-center justify-center gap-3 bg-amber-400 hover:bg-amber-500 active:scale-[0.99] text-slate-950 shadow-md cursor-pointer';
+            document.getElementById('btn-reveal-text').textContent = 'Reveal Answer';
+            revealBtn.querySelector('i').className = 'fa-solid fa-eye';
+
+            // Stop pulsing on Next button once game starts
+            document.getElementById('btn-next').classList.remove('pulse-glow');
+
+            updateCountsUI();
+            renderCalledHistory();
+            renderMasterKey();
+        }
+
+        function toggleRevealAnswer() {
+            if (!currentProblem) return;
+            isAnswerRevealed = !isAnswerRevealed;
+
+            const hiddenBox = document.getElementById('answer-hidden-placeholder');
+            const revealedBox = document.getElementById('answer-revealed-box');
+            const revealBtnText = document.getElementById('btn-reveal-text');
+            const revealIcon = document.getElementById('btn-reveal').querySelector('i');
+
+            if (isAnswerRevealed) {
+                hiddenBox.classList.add('hidden');
+                revealedBox.classList.remove('hidden');
+                revealBtnText.textContent = 'Hide Answer';
+                revealIcon.className = 'fa-solid fa-eye-slash';
+            } else {
+                hiddenBox.classList.remove('hidden');
+                revealedBox.classList.add('hidden');
+                revealBtnText.textContent = 'Reveal Answer';
+                revealIcon.className = 'fa-solid fa-eye';
+            }
+
+            renderCalledHistory();
+        }
+
+        function toggleHistoryAnswers() {
+            showHistoryAnswers = !showHistoryAnswers;
+            const btn = document.getElementById('btn-toggle-history-ans');
+            if (showHistoryAnswers) {
+                btn.innerHTML = '<i class="fa-solid fa-eye-slash mr-1"></i> Hide Products';
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-eye mr-1"></i> Show Products';
+            }
+            renderCalledHistory();
+        }
+
+        function renderCalledHistory() {
+            const container = document.getElementById('called-history-list');
+            if (calledProblems.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-regular fa-clock text-3xl mb-2 block"></i>
+                        <p class="text-sm font-medium">No questions called yet.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = calledProblems.map((prob, idx) => {
+                const isLatest = idx === 0;
+                const callNum = calledProblems.length - idx;
+                // Keep latest problem's answer hidden in history until revealed on stage so students can't peek!
+                const shouldShowProduct = showHistoryAnswers && (!isLatest || isAnswerRevealed);
+
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl border ${isLatest ? 'bg-indigo-50/90 border-indigo-200 shadow-sm' : 'bg-slate-50 border-slate-100'}">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg ${isLatest ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'} text-xs font-bold flex items-center justify-center">
+                                ${callNum}
+                            </span>
+                            <span class="font-display font-bold text-lg text-slate-800">
+                                ${prob.a} × ${prob.b}
+                            </span>
+                        </div>
+                        <div>
+                            ${shouldShowProduct
+                                ? `<span class="px-3 py-1 rounded-xl font-bold text-sm ${isLatest ? 'bg-emerald-500 text-white' : 'bg-white text-emerald-700 border border-emerald-200'}">= ${prob.product}</span>`
+                                : `<span class="px-3 py-1 rounded-xl font-bold text-xs bg-slate-200 text-slate-500">?</span>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMasterKey() {
+            const grid = document.getElementById('master-key-grid');
+            const pool = getFilteredPool();
+            const sortedByProduct = [...pool].sort((a, b) => a.product - b.product);
+            const calledIds = new Set(calledProblems.map(p => p.id));
+
+            grid.innerHTML = sortedByProduct.map(item => {
+                const isCalled = calledIds.has(item.id);
+                return `
+                    <div title="${item.a} × ${item.b} = ${item.product}" class="py-1.5 rounded-lg border ${isCalled ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                        ${item.product}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateCountsUI() {
+            const pool = getFilteredPool();
+            document.getElementById('called-count').textContent = calledProblems.length;
+            document.getElementById('total-pool-count').textContent = pool.length;
+        }
+
+        function requestResetGame() {
+            if (calledProblems.length === 0) {
+                showToast('Game is already fresh and ready!');
+                return;
+            }
+            showConfirmModal(
+                'Reset Current Bingo Game?',
+                'This will clear all called questions and reset the master board so you can start a new round.',
+                resetGameData
+            );
+        }
+
+        function resetGameData() {
+            calledProblems = [];
+            currentProblem = null;
+            isAnswerRevealed = false;
+
+            document.getElementById('welcome-prompt').classList.remove('hidden');
+            document.getElementById('active-problem-display').classList.add('hidden');
+            document.getElementById('current-type-badge').textContent = 'Ready to Start';
+            document.getElementById('current-type-badge').className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-100 text-indigo-700';
+            document.getElementById('call-number-badge').textContent = 'Call #0';
+
+            const revealBtn = document.getElementById('btn-reveal');
+            revealBtn.disabled = true;
+            revealBtn.className = 'w-full py-4 px-6 rounded-2xl font-bold text-lg transition flex items-center justify-center gap-3 bg-slate-100 text-slate-400 cursor-not-allowed';
+            document.getElementById('btn-reveal-text').textContent = 'Reveal Answer';
+
+            document.getElementById('btn-next').classList.add('pulse-glow');
+
+            updateCountsUI();
+            renderCalledHistory();
+            renderMasterKey();
+            showToast('Game reset! Ready for a new round.');
+        }
+
+        // =====================================================================
+        // PRINTABLE STUDENT CARD GENERATOR
+        // =====================================================================
+        function createRandomCardNumbers(poolType = 'mixed') {
+            let sourcePool = PROBLEM_POOL;
+            if (poolType === '1x2') {
+                sourcePool = PROBLEM_POOL.filter(p => p.type === '1x2');
+            } else if (poolType === '2x2') {
+                sourcePool = PROBLEM_POOL.filter(p => p.type === '2x2');
+            }
+
+            // Shuffle products
+            const products = sourcePool.map(p => p.product);
+            // If filtered pool has fewer than 24 items, top up with remaining products so card always has 24 unique numbers
+            if (products.length < 24) {
+                const extra = PROBLEM_POOL.map(p => p.product).filter(n => !products.includes(n));
+                while (products.length < 24 && extra.length > 0) {
+                    const idx = Math.floor(Math.random() * extra.length);
+                    products.push(extra.splice(idx, 1)[0]);
+                }
+            }
+
+            // Fisher-Yates shuffle
+            for (let i = products.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [products[i], products[j]] = [products[j], products[i]];
+            }
+
+            const selected24 = products.slice(0, 24);
+            // Insert 'FREE' at center index 12
+            const grid25 = [];
+            let ptr = 0;
+            for (let i = 0; i < 25; i++) {
+                if (i === 12) {
+                    grid25.push('FREE');
+                } else {
+                    grid25.push(selected24[ptr++]);
+                }
+            }
+            return grid25;
+        }
+
+        function generatePrintableCards(poolType = 'mixed') {
+            const countInput = document.getElementById('card-count-input');
+            let count = parseInt(countInput.value, 10);
+            if (isNaN(count) || count < 1) count = 1;
+            if (count > 40) count = 40;
+            countInput.value = count;
+
+            const container = document.getElementById('cards-container');
+            let html = '';
+
+            for (let c = 1; c <= count; c++) {
+                const numbers = createRandomCardNumbers(poolType);
+                html += `
+                    <div class="bingo-card-print bg-white rounded-3xl p-5 shadow-sm border-2 border-slate-800 flex flex-col">
+                        <div class="flex items-center justify-between mb-2 px-1">
+                            <span class="font-display font-bold text-lg text-slate-900">MULTIPLICATION BINGO</span>
+                            <span class="text-xs font-bold text-slate-500">Card #${c}</span>
+                        </div>
+                        <div class="text-xs text-slate-600 mb-3 px-1 flex justify-between">
+                            <span>Name: _______________________</span>
+                            <span>Gr 5/6</span>
+                        </div>
+
+                        <!-- BINGO Header Row -->
+                        <div class="grid grid-cols-5 gap-1.5 mb-1.5">
+                            ${['B', 'I', 'N', 'G', 'O'].map(letter => `
+                                <div class="bingo-header-print bg-indigo-700 text-white font-display font-bold text-xl py-1.5 rounded-xl text-center">
+                                    ${letter}
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- 5x5 Numbers Grid -->
+                        <div class="grid grid-cols-5 gap-1.5">
+                            ${numbers.map(val => {
+                                if (val === 'FREE') {
+                                    return `
+                                        <div class="bingo-cell-print free-space-print h-14 rounded-xl border-2 border-slate-300 bg-amber-100 flex flex-col items-center justify-center text-center leading-tight">
+                                            <i class="fa-solid fa-star text-amber-500 text-xs mb-0.5"></i>
+                                            <span class="font-display font-bold text-xs text-slate-800">FREE</span>
+                                        </div>
+                                    `;
+                                }
+                                return `
+                                    <div class="bingo-cell-print h-14 rounded-xl border-2 border-slate-300 bg-white flex items-center justify-center font-display font-bold text-xl text-slate-800">
+                                        ${val}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+            if (event && event.type === 'click') {
+                showToast(`Generated ${count} unique Bingo card${count > 1 ? 's' : ''}!`);
+            }
+        }
+
+        // =====================================================================
+        // DIGITAL STUDENT PLAY MODE (INTERACTIVE CARD)
+        // =====================================================================
+        function initDigitalStudentCard() {
+            const nums = createRandomCardNumbers('mixed');
+            studentCardCells = nums.map(val => ({
+                value: val,
+                isFree: val === 'FREE',
+                marked: val === 'FREE'
+            }));
+            hasCelebratedBingo = false;
+            renderDigitalStudentCard();
+        }
+
+        function clearStudentMarks() {
+            studentCardCells.forEach(cell => {
+                cell.marked = cell.isFree;
+            });
+            hasCelebratedBingo = false;
+            renderDigitalStudentCard();
+            showToast('Card marks cleared!');
+        }
+
+        function toggleStudentCell(index) {
+            const cell = studentCardCells[index];
+            if (cell.isFree) return; // Keep FREE space marked
+            cell.marked = !cell.marked;
+            renderDigitalStudentCard();
+            checkStudentBingo();
+        }
+
+        function renderDigitalStudentCard() {
+            const grid = document.getElementById('digital-card-grid');
+            grid.innerHTML = studentCardCells.map((cell, idx) => {
+                if (cell.isFree) {
+                    return `
+                        <div class="aspect-square rounded-2xl bg-amber-400 text-indigo-950 flex flex-col items-center justify-center shadow-inner select-none p-1">
+                            <i class="fa-solid fa-star text-lg sm:text-xl mb-0.5"></i>
+                            <span class="font-display font-bold text-xs sm:text-sm tracking-wide">FREE</span>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <button onclick="toggleStudentCell(${idx})" class="aspect-square rounded-2xl border-2 transition-all duration-150 flex items-center justify-center relative select-none font-display font-bold text-xl sm:text-2xl ${cell.marked ? 'border-rose-600 bg-rose-50 text-white' : 'border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-slate-800'}">
+                        ${cell.marked ? `
+                            <span class="dauber-mark w-4/5 h-4/5 rounded-full flex items-center justify-center animate-pop-in">
+                                ${cell.value}
+                            </span>
+                        ` : `
+                            <span>${cell.value}</span>
+                        `}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function checkStudentBingo() {
+            const lines = [
+                // Rows
+                [0, 1, 2, 3, 4],
+                [5, 6, 7, 8, 9],
+                [10, 11, 12, 13, 14],
+                [15, 16, 17, 18, 19],
+                [20, 21, 22, 23, 24],
+                // Columns
+                [0, 5, 10, 15, 20],
+                [1, 6, 11, 16, 21],
+                [2, 7, 12, 17, 22],
+                [3, 8, 13, 18, 23],
+                [4, 9, 14, 19, 24],
+                // Diagonals
+                [0, 6, 12, 18, 24],
+                [4, 8, 12, 16, 20]
+            ];
+
+            const hasBingo = lines.some(line => line.every(idx => studentCardCells[idx].marked));
+
+            if (hasBingo && !hasCelebratedBingo) {
+                hasCelebratedBingo = true;
+                triggerBingoCelebration();
+            } else if (!hasBingo) {
+                hasCelebratedBingo = false;
+            }
+        }
+
+        function triggerBingoCelebration() {
+            const modal = document.getElementById('bingo-win-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 120,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        function closeBingoWinModal() {
+            const modal = document.getElementById('bingo-win-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // =====================================================================
+        // CUSTOM UI MODALS & TOASTS (No native alert/confirm)
+        // =====================================================================
+        let toastTimeout = null;
+        function showToast(message, iconClass = 'fa-circle-info') {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-message').textContent = message;
+            document.getElementById('toast-icon').className = `fa-solid ${iconClass} text-amber-400 text-xl`;
+
+            banner.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        let confirmCallback = null;
+        function showConfirmModal(title, desc, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            confirmCallback = onConfirm;
+
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('confirm-action-btn').onclick = () => {
+                closeConfirmModal();
+                if (confirmCallback) confirmCallback();
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+</body>
+</html>
